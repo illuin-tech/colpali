@@ -17,6 +17,13 @@ class TestNormalizeSimilarityMap:
         expected_map = torch.zeros_like(similarity_map)
         assert torch.allclose(normalized_map, expected_map, atol=1e-6)
 
+    def test_normalize_half_precision_batch_with_constant_map(self):
+        maps = torch.tensor([[[2, 2], [2, 2]], [[1, 2], [2, 3]]], dtype=torch.float16)
+        normalized = normalize_similarity_map(maps)
+        assert normalized.dtype == maps.dtype
+        assert torch.equal(normalized[0], torch.zeros_like(maps[0]))
+        assert torch.equal(normalized[1], torch.tensor([[0, 0.5], [0.5, 1]], dtype=maps.dtype))
+
     def test_normalize_similarity_map_2d(self):
         similarity_map = torch.tensor(
             [

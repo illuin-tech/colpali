@@ -3,8 +3,6 @@ from typing import List, Optional, Tuple, Union
 import torch
 from einops import rearrange
 
-EPSILON = 1e-10
-
 
 def get_similarity_maps_from_embeddings(
     image_embeddings: torch.Tensor,
@@ -94,10 +92,7 @@ def normalize_similarity_map(
             broadcast_shape
         )
 
-    # Normalize the tensor
-    # NOTE: Add a small epsilon to avoid division by zero.
-    similarity_map_normalized = (similarity_map - min_vals) / (
-        max_vals - min_vals + EPSILON
-    )  # (n_patch_x, n_patch_y) or (batch_size, n_patch_x, n_patch_y)
-
-    return similarity_map_normalized
+    # A fixed epsilon can underflow to zero in float16. Only constant maps
+    # need a replacement divisor, since their centered values are all zero.
+    span = max_vals - min_vals
+    return (similarity_map - min_vals) / span.masked_fill(span == 0, 1)
